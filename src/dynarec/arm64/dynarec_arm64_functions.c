@@ -1322,6 +1322,10 @@ void updateUneeded(dynarec_arm_t* dyn)
     // masked out of xmms_used. An SS op may zero the upper-96 in place only where xmms_unneeded
     // proves it dead.
     for(int ninst=0; ninst<dyn->size; ++ninst) {
+        if(dyn->insts[ninst].will_read) {
+            dyn->insts[ninst].n.xmm_unneeded = 0;
+	    dyn->insts[ninst].n.ymm_unneeded = 0;
+	}
         dyn->insts[ninst].n.xmmh_used = dyn->insts[ninst].n.xmm_used & ~dyn->insts[ninst].n.xmm_scalar;
         dyn->insts[ninst].n.xmmh_unneeded = dyn->insts[ninst].n.xmm_unneeded;
         dyn->insts[ninst].n.xmms_used = dyn->insts[ninst].n.xmm_used & ~dyn->insts[ninst].n.xmm_scalar_single;
