@@ -1322,10 +1322,10 @@ void updateUneeded(dynarec_arm_t* dyn)
     // masked out of xmms_used. An SS op may zero the upper-96 in place only where xmms_unneeded
     // proves it dead.
     for(int ninst=0; ninst<dyn->size; ++ninst) {
-        if(dyn->insts[ninst].will_read) {
+        if(dyn->insts[ninst].will_read || dyn->insts[ninst].x64.writes_memory) {
             dyn->insts[ninst].n.xmm_unneeded = 0;
-	    dyn->insts[ninst].n.ymm_unneeded = 0;
-	}
+            dyn->insts[ninst].n.ymm_unneeded = 0;
+        }
         dyn->insts[ninst].n.xmmh_used = dyn->insts[ninst].n.xmm_used & ~dyn->insts[ninst].n.xmm_scalar;
         dyn->insts[ninst].n.xmmh_unneeded = dyn->insts[ninst].n.xmm_unneeded;
         dyn->insts[ninst].n.xmms_used = dyn->insts[ninst].n.xmm_used & ~dyn->insts[ninst].n.xmm_scalar_single;
@@ -1337,9 +1337,11 @@ void updateUneeded(dynarec_arm_t* dyn)
         uint16_t ymm_needed = dyn->insts[ninst].n.ymm_used&~dyn->insts[ninst].n.ymm_unneeded;
         uint16_t xmmh_needed = dyn->insts[ninst].n.xmmh_used&~dyn->insts[ninst].n.xmmh_unneeded;
         uint16_t xmms_needed = dyn->insts[ninst].n.xmms_used&~dyn->insts[ninst].n.xmms_unneeded;
-        // an unresolved exit (float barrier or jump out of the block) can reach code
-        // that reads the full registers, so pin every lane live there, upper-64/96 included
-        if((dyn->insts[ninst].x64.barrier&BARRIER_FLOAT) || (dyn->insts[ninst].x64.jmp && (dyn->insts[ninst].x64.jmp_insts==-1)))
+        // Memory faults expose SIMD state in the signal frame.
+        // An unresolved exit can also reach code that reads the full registers.
+        if(dyn->insts[ninst].will_read || dyn->insts[ninst].x64.writes_memory
+            || (dyn->insts[ninst].x64.barrier&BARRIER_FLOAT)
+            || (dyn->insts[ninst].x64.jmp && dyn->insts[ninst].x64.jmp_insts==-1))
         {
             if(dyn->use_xmm) xmm_needed = 0xffff;
             if(dyn->use_ymm) ymm_needed = 0xffff;

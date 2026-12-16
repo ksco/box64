@@ -40,6 +40,7 @@
 
 #define SMWRITE()                                                      \
     do {                                                               \
+        dyn->insts[ninst].x64.writes_memory = 1;                       \
         if (STRONGMEM_LEVEL())                                         \
             dyn->smwrite = 1;                                          \
         if (STRONGMEM_LEVEL() || dyn->insts[ninst].x64.volatile_fence) \
@@ -54,6 +55,7 @@
 
 #define SMWRITE2()                                                                             \
     do {                                                                                       \
+        dyn->insts[ninst].x64.writes_memory = 1;                                                \
         if (STRONGMEM_LEVEL() >= STRONGMEM_SIMD_WRITE)                                         \
             dyn->smwrite = 1;                                                                  \
         if (STRONGMEM_LEVEL() >= STRONGMEM_SIMD_WRITE || dyn->insts[ninst].x64.volatile_fence) \
